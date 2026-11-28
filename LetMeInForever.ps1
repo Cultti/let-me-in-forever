@@ -15,7 +15,7 @@ public static class EnterHotkey {
 '@
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Let Me In Forever v17'
+$form.Text = 'Let Me In Forever v18'
 $form.ClientSize = New-Object System.Drawing.Size(420, 610)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -138,7 +138,7 @@ $exportDiagnostics.Enabled = $false
 $exportDiagnostics.SetBounds(220, 505, 180, 35)
 $form.Controls.Add($exportDiagnostics)
 $diagnosticStatus = New-Object System.Windows.Forms.Label
-$diagnosticStatus.Text = 'Technical debug logs only. No screenshots or names.'
+$diagnosticStatus.Text = 'Debug ZIPs include client screenshots. Review before sharing.'
 $diagnosticStatus.SetBounds(20, 550, 385, 50)
 $form.Controls.Add($diagnosticStatus)
 

@@ -83,7 +83,8 @@ if ($CheckReload) {
     # Deliberately include private-looking values to prove caller metadata is discarded.
     $metadata=@{Settings=$settings;Account='PRIVATE_ACCOUNT_SENTINEL';Path='C:\Users\PRIVATE_USER_SENTINEL\secret';ProcessId=987654;CapturedUtc='PRIVATE_TIME_SENTINEL'} | ConvertTo-Json -Depth 4
     $incident=$script:diagnostics.SaveUnknown($unknown,$metadata)
-    Assert (-not (Test-Path -LiteralPath (Join-Path $incident 'screen.png'))) 'Private game screenshot was persisted'
+    Assert (Test-Path -LiteralPath (Join-Path $incident 'screen.png')) 'Unknown screenshot missing'
+    Assert ([Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $incident 'screen.png'))) -eq [Convert]::ToBase64String($unknown.UnknownPng)) 'Unknown screenshot differs from captured client frame'
     $details=Get-Content -LiteralPath (Join-Path $incident 'details.json') -Raw | ConvertFrom-Json
     Assert ($details.FrameWidth -eq 640 -and $details.FrameHeight -eq 360) 'Debug frame dimensions missing'
     Assert ($null -eq $details.Settings) 'Private settings leaked into diagnostics'
@@ -95,7 +96,7 @@ if ($CheckReload) {
     $script:diagnostics.Log('Test','history-after-unknown')
     $unknown.Screen='ModalWaiting'
     $timeout=$script:diagnostics.SaveTimeout($unknown,'{"Reason":"60-second loading timeout"}')
-    Assert ((Split-Path -Leaf $timeout).StartsWith('timeout-') -and (-not (Test-Path -LiteralPath (Join-Path $timeout 'screen.png')))) 'Timeout screenshot report was not saved'
+    Assert ((Split-Path -Leaf $timeout).StartsWith('timeout-') -and (Test-Path -LiteralPath (Join-Path $timeout 'screen.png'))) 'Timeout screenshot report was not saved'
     $timeoutDetails=Get-Content -LiteralPath (Join-Path $timeout 'details.json') -Raw | ConvertFrom-Json
     Assert ($timeoutDetails.Reason -eq '60-second loading timeout') 'Timeout reason missing from report'
     $zip=Export-DiagnosticsBundle
@@ -103,7 +104,15 @@ if ($CheckReload) {
     $archive=[IO.Compression.ZipFile]::OpenRead($zip)
     try {
         foreach ($entry in $archive.Entries) {
-            Assert ($entry.Name -ne 'settings.json' -and $entry.Name -ne 'screen.png') 'Export includes private source data'
+            Assert ($entry.Name -ne 'settings.json') 'Export includes private settings'
+            if ($entry.Name -eq 'screen.png') {
+                $stream=$entry.Open(); $buffer=New-Object IO.MemoryStream
+                try {
+                    $stream.CopyTo($buffer)
+                    Assert ([Convert]::ToBase64String($buffer.ToArray()) -eq [Convert]::ToBase64String($unknown.UnknownPng)) 'Export screenshot differs from captured client frame'
+                } finally { $stream.Dispose(); $buffer.Dispose() }
+                continue
+            }
             if ($entry.Length -eq 0) { continue }
             $entryReader=New-Object IO.StreamReader($entry.Open())
             try {
@@ -114,12 +123,12 @@ if ($CheckReload) {
             } finally { $entryReader.Dispose() }
         }
         $screens=@($archive.Entries | Where-Object { $_.FullName.EndsWith('/screen.png') -or $_.FullName.EndsWith('\screen.png') })
-        Assert ($screens.Count -eq 0) 'Export contains private screenshots'
+        Assert ($screens.Count -eq 3) 'Export is missing unknown/timeout screenshots'
         $log=@($archive.Entries | Where-Object { $_.Name -eq 'session.log' })[0]
         $reader=New-Object IO.StreamReader($log.Open())
         try { $contents=$reader.ReadToEnd(); Assert ($contents.Contains('history-before-unknown') -and $contents.Contains('history-after-unknown')) 'Export is missing session history' } finally { $reader.Dispose() }
     } finally { $archive.Dispose() }
-    'Settings persistence, private screenshot exclusion, logs, deduplication and ZIP export passed.'
+    'Settings persistence, exact client screenshots, text-log privacy, deduplication and ZIP export passed.'
     $rulesetChoice.Enabled=$false; $factionChoice.Enabled=$false
     Stop-Pressing
     Assert ($rulesetChoice.Enabled -and $factionChoice.Enabled -and $exportDiagnostics.Enabled) 'Stop did not restore configuration/export controls'

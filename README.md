@@ -50,17 +50,19 @@ Clicks, text and Enter use window messages. Some clients ignore them; a successf
 
 Configured character names remain in **local `settings.json`** so they can be restored next time. Never upload that file. Delete it to reset saved settings.
 
-Starting a run creates a new local `diagnostics/debug-<random-id>` directory. Version 17 and newer save technical debug data only: elapsed milliseconds, screen classifications, template-match measurements, frame dimensions, workflow decisions, input coordinates and retry counts. They do **not** save character names, account details, raw game screenshots, process IDs, window handles, absolute paths, machine/user names, exception traces, wall-clock timestamps or timezone information. Diagnostic settings copies are not created. Frames are analyzed in memory and are not written to diagnostic files.
+Starting a run creates a new local `diagnostics/debug-<random-id>` directory. When the app encounters an unknown screen, it automatically saves the exact game client frame as `screen.png`. A loading/unknown timeout also saves the latest available client frame. **Export ZIP includes these screenshots by default**, together with the technical logs and report metadata. Repeated identical unknown frames are suppressed; a new encounter can create another report. Capture is limited to the focused, visible WoW client area, not the entire desktop.
 
-Nothing is sent automatically. **Export ZIP** packages the current run's technical report for manual sharing. **Open diagnostics** opens the local folder. Review the export before attaching it to a public issue. Technical measurements still describe your setup and activity; this is data minimization, not a promise of anonymity.
+Screenshots may show character names, account information, chat or other private game content. Review the ZIP before posting it publicly and redact sensitive image content if necessary. Nothing is uploaded automatically. **Open diagnostics** opens the local folder.
 
-**Older releases (v16 and earlier) saved character names, raw screenshots and other identifying details.** Updating does not sanitize existing files. Do not share old reports or old release ZIPs. Delete old diagnostics yourself if you no longer need them. They are excluded from Git and release builds.
+Text logs and metadata contain technical debug data: elapsed milliseconds, screen classifications, template-match measurements, frame dimensions, workflow decisions, input coordinates and retry counts. They do not record configured character names, account details, process IDs, window handles, absolute paths, machine/user names, exception traces, wall-clock timestamps or timezone information. Diagnostic settings copies are not created. The screenshots themselves are unredacted and are not covered by these text-log protections.
+
+Older reports from v16 and earlier also included private settings and other identifying details in their text files. Updating does not sanitize existing reports. Local settings, diagnostics, private game captures and old release ZIPs are excluded from Git and app release packages.
 
 ## Report an issue
 
-Open the repository's **Issues** tab, choose **New issue > Bug report**, and complete the template. Include app version, Windows version, game client build, resolution/UI scale, expected behavior, actual behavior and reproduction steps. Avoid account, character and realm names.
+Open the repository's **Issues** tab, choose **New issue > Bug report**, and add a short description and your debug ZIP.
 
-If useful, reproduce in v17 or newer, click **Stop**, then **Export ZIP**. Review every file and attach only that new technical report. Never attach `settings.json`, game screenshots, old diagnostic ZIPs, credentials, email addresses, device names, IP addresses or local file paths. Public issues are visible to everyone. There is no guarantee that a report will be fixed.
+Describe the problem and attach a debug ZIP: click **Stop**, then **Export ZIP**. Explorer opens with the ZIP selected; drag it into your issue. Client screenshots are included automatically. Review all files and screenshots for private information before sharing, and never attach `settings.json` or credentials. Public issues are visible to everyone. There is no guarantee that a report will be fixed.
 
 ## Development and releases
 
@@ -76,12 +78,12 @@ Other `Test-*.ps1` scripts accept local screenshot/report fixtures for detector 
 Build a release ZIP locally:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version v17
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version v18
 ```
 
 The build uses an explicit allowlist, excluding local settings, diagnostics, private fixtures and historical ZIPs. Output goes into `dist`. For a rebuild, remove the corresponding `release-stage/LetMeInForever-<version>` directory first.
 
-On GitHub, publish a Release using a version tag such as `v17` or `v17.0.1`. The **Package release** GitHub Actions workflow checks the app, builds the ZIP from that tag and uploads it to the same Release. Enable Actions and permit the workflow's `contents: write` permission. The workflow runs after publication, so the asset appears once the job finishes.
+On GitHub, publish a Release using a version tag such as `v18` or `v18.0.1`. The **Package release** GitHub Actions workflow checks the app, builds the ZIP from that tag and uploads it to the same Release. Enable Actions and permit the workflow's `contents: write` permission. The workflow runs after publication, so the asset appears once the job finishes.
 
 ## License and third-party material
 

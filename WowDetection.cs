@@ -51,7 +51,7 @@ public sealed class WowDiagnostics
         SessionDirectory = System.IO.Path.Combine(root, "debug-" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(SessionDirectory);
         // Never persist the supplied settings: they contain character names.
-        Log("Session", "Let Me In Forever v17; privacy-safe diagnostics v1");
+        Log("Session", "Let Me In Forever v18; technical logs and client screenshots");
     }
 
     public void Log(string kind, string message)
@@ -87,15 +87,15 @@ public sealed class WowDiagnostics
             if (!force && inUnknown && (hash == lastImageHash || (now - lastImageAt).TotalSeconds < 60)) return null;
             string folder = System.IO.Path.Combine(SessionDirectory, kind + "-" + (++incidentCount).ToString("D4"));
             System.IO.Directory.CreateDirectory(folder);
-            // Raw game frames and caller metadata may contain names, accounts or paths.
-            // Persist only numeric measurements and a code-owned reason.
-            string safeMetadata = "{\"AppVersion\":17,\"Reason\":\"" +
+            // Save the exact client frame for diagnosis; never persist caller settings/metadata.
+            System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "screen.png"), screen.UnknownPng);
+            string safeMetadata = "{\"AppVersion\":18,\"Reason\":\"" +
                 (force ? "60-second loading timeout" : "Unrecognized screen") +
                 "\",\"FrameWidth\":" + screen.FrameWidth + ",\"FrameHeight\":" + screen.FrameHeight + "}";
             System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "details.json"), safeMetadata, System.Text.Encoding.UTF8);
             Log(kind == "unknown" ? "Unknown" : "Timeout", "Saved " + System.IO.Path.GetFileName(folder) + "; " + screen.Screen + "; " + screen.FrameWidth + "x" + screen.FrameHeight + "; " + screen.Details);
             System.IO.File.Copy(System.IO.Path.Combine(SessionDirectory, "session.log"), System.IO.Path.Combine(folder, "events-until-capture.log"));
-            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "README.txt"), "Technical debug data only. Screenshots, character names, settings, account data, absolute paths and wall-clock timestamps are not saved. events-until-capture.log contains technical session history. Nothing is uploaded automatically.", System.Text.Encoding.UTF8);
+            System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "README.txt"), "screen.png is the exact game client frame captured for this unknown screen or timeout. It may show character names, account information or other private game content; review it before sharing. Text logs and metadata contain technical debug data, without configured names, settings, process identifiers, absolute paths or exception traces. events-until-capture.log contains technical session history. Export ZIP includes screenshots by default. Nothing is uploaded automatically.", System.Text.Encoding.UTF8);
             inUnknown = true;
             lastImageHash = hash;
             lastImageAt = now;

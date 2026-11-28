@@ -1,6 +1,6 @@
-param([string]$Version = 'v17')
+param([string]$Version = 'v18')
 $ErrorActionPreference = 'Stop'
-if ($Version -notmatch '^v?\d+(\.\d+){0,3}([-.][A-Za-z0-9.-]+)?$') { throw 'Use a version tag such as v17 or v17.0.1.' }
+if ($Version -notmatch '^v?\d+(\.\d+){0,3}([-.][A-Za-z0-9.-]+)?$') { throw 'Use a version tag such as v18 or v18.0.1.' }
 $root = Split-Path -Parent $PSScriptRoot
 $name = 'LetMeInForever-' + $Version
 $stage = Join-Path $root ('release-stage/' + $name)
