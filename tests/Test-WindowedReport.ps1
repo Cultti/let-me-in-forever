@@ -2,9 +2,9 @@ param([Parameter(Mandatory=$true)][string]$ReportZip)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
 function Assert([bool]$Condition,[string]$Message) { if(-not $Condition) { throw $Message } }
-$detector=New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+$detector=New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 $archive=[IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ReportZip).Path)
 try {
     $screens=@($archive.Entries | Where-Object { $_.Name -eq 'screen.png' })

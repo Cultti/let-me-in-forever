@@ -1,7 +1,7 @@
 param([string]$SessionLog)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
 function Assert($condition,$message) { if (-not $condition) { throw $message } }
 $screen = New-Object WowDetectionResult
 $screen.Available = $true; $screen.Screen = 'Ruleset'
@@ -41,6 +41,6 @@ foreach ($state in @('Unknown','CharacterListLoading','ModalWaiting')) {
     $null = $flow.Update([WowDetector]::ValidateObservation($waiting,$true,10000),0)
     Assert ($flow.Update([WowDetector]::ValidateObservation($waiting,$true,10000),60000).Action -eq 'StopTimeout') 'Slow waiting frame prevented timeout'
 }
-$source = Get-Content (Join-Path $PSScriptRoot 'LetMeInForever.ps1') -Raw
+$source = Get-Content (Join-Path $PSScriptRoot '../src/LetMeInForever.ps1') -Raw
 Assert ($source.Contains('[WowDetector]::ValidateObservation($result,')) 'UI does not use the tested observation gate'
 "Passed $($ages.Count) reported timings, focus loss, expiry boundaries, recovery and waiting timeout. No game input sent."

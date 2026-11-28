@@ -1,9 +1,9 @@
-param([string]$ReportDirectory = (Join-Path $PSScriptRoot 'diagnostics/20261127-053836-806-6c29a4'))
+param([string]$ReportDirectory = (Join-Path $PSScriptRoot '../diagnostics/20261127-053836-806-6c29a4'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
 function Assert($condition, $message) { if (-not $condition) { throw $message } }
-$detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+$detector = New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 foreach ($file in Get-ChildItem $ReportDirectory -Recurse -Filter screen.png) {
     $original = New-Object Drawing.Bitmap $file.FullName
     try {

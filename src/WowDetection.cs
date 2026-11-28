@@ -51,7 +51,7 @@ public sealed class WowDiagnostics
         SessionDirectory = System.IO.Path.Combine(root, "debug-" + Guid.NewGuid().ToString("N"));
         System.IO.Directory.CreateDirectory(SessionDirectory);
         // Never persist the supplied settings: they contain character names.
-        Log("Session", "Let Me In Forever v18; technical logs and client screenshots");
+        Log("Session", "Let Me In Forever v19; technical logs and client screenshots");
     }
 
     public void Log(string kind, string message)
@@ -89,7 +89,7 @@ public sealed class WowDiagnostics
             System.IO.Directory.CreateDirectory(folder);
             // Save the exact client frame for diagnosis; never persist caller settings/metadata.
             System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, "screen.png"), screen.UnknownPng);
-            string safeMetadata = "{\"AppVersion\":18,\"Reason\":\"" +
+            string safeMetadata = "{\"AppVersion\":19,\"Reason\":\"" +
                 (force ? "60-second loading timeout" : "Unrecognized screen") +
                 "\",\"FrameWidth\":" + screen.FrameWidth + ",\"FrameHeight\":" + screen.FrameHeight + "}";
             System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "details.json"), safeMetadata, System.Text.Encoding.UTF8);

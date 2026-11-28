@@ -2,8 +2,8 @@ param([Parameter(Mandatory = $true)][string]$ReportZip)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
-$detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+$detector = New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 function Assert([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
 $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $ReportZip).Path)
 $buffer = New-Object IO.MemoryStream
@@ -39,7 +39,7 @@ try {
 
     # Select RP PvP without enabling Select yet, as during a UI transition.
     $selected = [Drawing.Bitmap]$original.Clone()
-    $corner = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot 'assets\ruleset-selected.png')
+    $corner = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot '../src/assets\ruleset-selected.png')
     $graphics = [Drawing.Graphics]::FromImage($selected)
     try { $graphics.DrawImage($corner,1657,476,$corner.Width,$corner.Height) }
     finally { $graphics.Dispose(); $corner.Dispose() }
@@ -49,7 +49,7 @@ try {
         $flow = New-Object WowAutomation ('RP PvP','Alliance')
         $null = $flow.Update($result,0)
         Assert ($flow.Update($result,2000).Action -eq 'Wait') 'Disabled Select was clicked after card selection'
-        $button = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot 'assets\ruleset-select.png')
+        $button = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot '../src/assets\ruleset-select.png')
         $graphics = [Drawing.Graphics]::FromImage($selected)
         try { $graphics.DrawImage($button,2335,1374,$button.Width,$button.Height) }
         finally { $graphics.Dispose(); $button.Dispose() }

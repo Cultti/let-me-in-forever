@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $testRoot = Join-Path $PSScriptRoot ('.test-configuration-' + [Guid]::NewGuid().ToString('N'))
-$childPath = Join-Path $PSScriptRoot ('.configuration-check-' + [Guid]::NewGuid().ToString('N') + '.ps1')
+$childPath = Join-Path $PSScriptRoot ('../src/.configuration-check-' + [Guid]::NewGuid().ToString('N') + '.ps1')
 $checks = @'
 function Assert([bool]$Condition,[string]$Message) { if (-not $Condition) { throw $Message } }
 if ($CheckReload) {
@@ -138,8 +138,9 @@ $timer.Stop(); $timer.Dispose(); $script:watch.Stop()
 '@
 try {
     [IO.Directory]::CreateDirectory($testRoot) | Out-Null
-    $source=[IO.File]::ReadAllText((Join-Path $PSScriptRoot 'LetMeInForever.ps1'))
-    $source=$source.Replace("`$script:settingsPath = Join-Path `$PSScriptRoot 'settings.json'", "`$script:settingsPath = Join-Path `$TestRoot 'settings.json'")
+    $source=[IO.File]::ReadAllText((Join-Path $PSScriptRoot '../src/LetMeInForever.ps1'))
+    $source=$source.Replace('$script:appRoot = Split-Path -Parent $PSScriptRoot','$script:appRoot = $TestRoot')
+    $source=$source.Replace('if (-not (Confirm-BanRisk)) { return }','')
     $source=$source.Replace('[System.Windows.Forms.Application]::Run($form)',$checks)
     $source='param([string]$TestRoot,[switch]$CheckReload)' + "`r`n" + $source
     [IO.File]::WriteAllText($childPath,$source,[Text.Encoding]::ASCII)

@@ -12,12 +12,15 @@ jobs:
         with:
           ref: ${{ github.event.release.tag_name }}
           persist-credentials: false
+      - name: Check startup consent
+        shell: powershell
+        run: ./tests/Test-StartupConsent.ps1
       - name: Check configuration and diagnostic privacy
         shell: powershell
-        run: ./Test-Configuration.ps1
+        run: ./tests/Test-Configuration.ps1
       - name: Check observation timing
         shell: powershell
-        run: ./Test-ObservationTiming.ps1
+        run: ./tests/Test-ObservationTiming.ps1
       - name: Build portable ZIP
         shell: powershell
         env:

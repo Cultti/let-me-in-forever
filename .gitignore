@@ -3,9 +3,10 @@
 /diagnostics/
 *.zip
 /.windowed-*
-/.test-*
-/.configuration-check-*
-/.screenshot-*
+.test-*
+.configuration-check-*
+.screenshot-*
+/tests/fixtures/local/
 /dist/
 /release-stage/
 *.tmp

@@ -1,8 +1,8 @@
 param([Parameter(Mandatory = $true)][string]$ScreenshotsDirectory)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
-$detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+$detector = New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 $fixtures = @(
     @('Creation', 'a1181289-06c7-4b66-bf66-a99c08369c4a'),
     @('CharacterSelection', 'edab8b29-e19e-4943-b068-c1bcdf5b18ec'),
@@ -79,7 +79,7 @@ try {
                 $graphics.Clear([Drawing.Color]::DarkSlateBlue)
                 $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBilinear
                 foreach ($marker in @('actionbar','minimap')) {
-                    $asset = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot ('assets\' + $marker + '.png'))
+                    $asset = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot ('../src/assets\' + $marker + '.png'))
                     try {
                         $scale = $size[1] / 1439.0 * $uiScale
                         $w = [int]($asset.Width * $scale); $h = [int]($asset.Height * $scale)
@@ -103,7 +103,7 @@ try {
             $target = New-Object Drawing.Rectangle($edge[4],$edge[5],$edge[2],$edge[3])
             $graphics.DrawImage($screens['RaceSelection'],$target,$source,[Drawing.GraphicsUnit]::Pixel)
         }
-        $header = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot 'assets\faction-horde.png')
+        $header = New-Object Drawing.Bitmap (Join-Path $PSScriptRoot '../src/assets\faction-horde.png')
         try {
             $graphics.FillRectangle([Drawing.Brushes]::Black,2170,85,150,40)
             $graphics.DrawImage($header,2176,90,$header.Width,$header.Height)
@@ -171,7 +171,7 @@ try {
     $unavailable = New-Object WowDetectionResult
     Step $unavailable 'Wait'; Step $race 'Wait'
     $tokens = $null; $parseErrors = $null
-    [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'LetMeInForever.ps1'),[ref]$tokens,[ref]$parseErrors) | Out-Null
+    [Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot '../src/LetMeInForever.ps1'),[ref]$tokens,[ref]$parseErrors) | Out-Null
     Assert ($parseErrors.Count -eq 0) ($parseErrors | Out-String)
     'All recovery checks passed. No game input sent.'
 } finally { foreach ($image in $screens.Values) { $image.Dispose() } }

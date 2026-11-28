@@ -4,8 +4,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
-$detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+$detector = New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 function Check-Frame([string]$Name, [System.Drawing.Bitmap]$Frame, [bool]$Expected) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $result = $detector.Analyze($Frame)
@@ -62,7 +62,7 @@ try {
         finally { $frame.Dispose() }
     }
     $tokens = $null; $parseErrors = $null
-    [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot 'LetMeInForever.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
+    [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PSScriptRoot '../src/LetMeInForever.ps1'), [ref]$tokens, [ref]$parseErrors) | Out-Null
     if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
     'All offline checks passed. No keyboard input was sent.'
 } finally { $beforeImage.Dispose(); $afterImage.Dispose() }

@@ -1,6 +1,17 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+function Confirm-BanRisk {
+    $message = "This app automates World of Warcraft input and is against the game's Terms of Service. Using it may get your account suspended or permanently banned.`n`nThis app was created with AI and may break or perform unintended actions. Use it entirely at your own risk.`n`nDo you understand and accept these risks? Yes opens the app. No exits."
+    return ([System.Windows.Forms.MessageBox]::Show(
+        $message, 'Let Me In Forever - Accept ban risk',
+        [System.Windows.Forms.MessageBoxButtons]::YesNo,
+        [System.Windows.Forms.MessageBoxIcon]::Warning,
+        [System.Windows.Forms.MessageBoxDefaultButton]::Button2
+    ) -eq [System.Windows.Forms.DialogResult]::Yes)
+}
+if (-not (Confirm-BanRisk)) { return }
+$script:appRoot = Split-Path -Parent $PSScriptRoot
 Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
 [WowDetector]::SetProcessDPIAware() | Out-Null
 $script:detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
@@ -15,7 +26,7 @@ public static class EnterHotkey {
 '@
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Let Me In Forever v18'
+$form.Text = 'Let Me In Forever v19'
 $form.ClientSize = New-Object System.Drawing.Size(420, 610)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
@@ -157,8 +168,8 @@ $script:lastCheck = 0L
 $script:automation = New-Object WowAutomation
 $script:checkStartedAt = 0L
 $script:canSend = $false
-$script:settingsPath = Join-Path $PSScriptRoot 'settings.json'
-$script:diagnosticsRoot = Join-Path $PSScriptRoot 'diagnostics'
+$script:settingsPath = Join-Path $script:appRoot 'settings.json'
+$script:diagnosticsRoot = Join-Path $script:appRoot 'diagnostics'
 $script:diagnostics = $null
 $script:activeSettings = $null
 $script:lastAction = 'Start'

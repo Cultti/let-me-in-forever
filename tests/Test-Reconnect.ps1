@@ -1,9 +1,9 @@
 param([Parameter(Mandatory = $true)][string]$LoginImage,[Parameter(Mandatory = $true)][string]$DisconnectImage,[string]$CreationImage)
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
-Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+Add-Type -Path (Join-Path $PSScriptRoot '../src/WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
 function Assert([bool]$Condition,[string]$Message) { if(-not $Condition) { throw $Message } }
-$detector=New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
+$detector=New-Object WowDetector (Join-Path $PSScriptRoot '../src/assets')
 $login=New-Object Drawing.Bitmap $LoginImage
 $disconnect=New-Object Drawing.Bitmap $DisconnectImage
 try {
