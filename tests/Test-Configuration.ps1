@@ -10,7 +10,32 @@ if ($CheckReload) {
     'Saved settings reloaded correctly.'
 } else {
     $null = $form.Handle
-    Assert ($form.Text -match 'v\d+$') 'App version is missing from the window title'
+    Assert ($form.Text -match 'v\d+(\.\d+)*$') 'App version is missing from the window title'
+    $tick = [System.Windows.Forms.Timer].GetMethod('OnTick',[Reflection.BindingFlags]'Instance,NonPublic')
+    $candidate = New-Object LmifUpdate
+    $candidate.Manifest = New-Object LmifManifest
+    $candidate.Manifest.Version = '21.0.0'
+    $completed = New-Object 'System.Threading.Tasks.TaskCompletionSource[LmifUpdate]'
+    $completed.SetResult($candidate)
+    $script:updateTask = $completed.Task
+    $tick.Invoke($updateTimer,@([EventArgs]::Empty)) | Out-Null
+    Assert ($updateButton.Enabled -and $updateButton.Text -eq 'Update to 21.0.0 and restart') 'New version was not offered'
+    $completed = New-Object 'System.Threading.Tasks.TaskCompletionSource[LmifUpdate]'
+    $completed.SetResult($null)
+    $script:updateTask = $completed.Task
+    $tick.Invoke($updateTimer,@([EventArgs]::Empty)) | Out-Null
+    Assert ($null -eq $script:availableUpdate -and $updateButton.Text -eq 'Check for updates') 'Latest version state incorrect'
+    $failed = New-Object 'System.Threading.Tasks.TaskCompletionSource[LmifUpdate]'
+    $failed.SetException((New-Object Exception('PRIVATE_NETWORK_ERROR_SENTINEL')))
+    $script:updateTask = $failed.Task
+    $tick.Invoke($updateTimer,@([EventArgs]::Empty)) | Out-Null
+    Assert ($updateButton.Enabled -and $updateStatus.Text -eq 'Could not check or verify updates. Try again later.') 'Update check failure was not handled safely'
+    $failedDownload = New-Object 'System.Threading.Tasks.TaskCompletionSource[string]'
+    $failedDownload.SetException((New-Object Exception('PRIVATE_DOWNLOAD_ERROR_SENTINEL')))
+    $script:prepareUpdateTask = $failedDownload.Task
+    $script:updating = $true
+    $tick.Invoke($updateTimer,@([EventArgs]::Empty)) | Out-Null
+    Assert (-not $script:updating -and $start.Enabled -and $updateButton.Enabled) 'Failed download did not restore controls'
     foreach ($control in $form.Controls) {
         Assert ($control.Left -ge 0 -and $control.Top -ge 0 -and $control.Right -le $form.ClientSize.Width -and $control.Bottom -le $form.ClientSize.Height) 'A control exceeds the window bounds'
     }
@@ -133,7 +158,7 @@ if ($CheckReload) {
     Stop-Pressing
     Assert ($rulesetChoice.Enabled -and $factionChoice.Enabled -and $exportDiagnostics.Enabled) 'Stop did not restore configuration/export controls'
 }
-$timer.Stop(); $timer.Dispose(); $script:watch.Stop()
+$timer.Stop(); $timer.Dispose(); $updateTimer.Stop(); $updateTimer.Dispose(); $script:watch.Stop()
 'Startup and configuration checks passed. No game input sent.'
 '@
 try {

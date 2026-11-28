@@ -21,11 +21,20 @@ jobs:
       - name: Check observation timing
         shell: powershell
         run: ./tests/Test-ObservationTiming.ps1
+      - name: Check update verification and rollback
+        shell: powershell
+        run: ./tests/Test-Updates.ps1
       - name: Build portable ZIP
         shell: powershell
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: ./scripts/Build-Release.ps1 -Version $env:RELEASE_TAG
+      - name: Sign update manifest
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          UPDATE_SIGNING_KEY_XML: ${{ secrets.UPDATE_SIGNING_KEY_XML }}
+        run: ./scripts/Sign-Update.ps1 -Version $env:RELEASE_TAG
       - name: Attach ZIP to release
         shell: pwsh
         env:
@@ -34,5 +43,5 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
           $zip = Get-ChildItem -LiteralPath dist -Filter '*.zip' | Select-Object -First 1
-          gh release upload $env:RELEASE_TAG $zip.FullName --clobber
+          gh release upload $env:RELEASE_TAG $zip.FullName dist/update.json dist/update.sig --clobber
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }

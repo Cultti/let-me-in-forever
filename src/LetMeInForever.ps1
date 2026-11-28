@@ -12,7 +12,17 @@ function Confirm-BanRisk {
 }
 if (-not (Confirm-BanRisk)) { return }
 $script:appRoot = Split-Path -Parent $PSScriptRoot
+Add-Type -Path (Join-Path $PSScriptRoot 'UpdateClient.cs') -ReferencedAssemblies System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem
+$script:appVersion = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'version.txt')).Trim()
+$null = [LmifUpdates]::ParseVersion($script:appVersion)
+$script:updatePublicKey = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'update-public-key.xml'))
+try { $script:instanceLock = [LmifUpdates]::AcquireInstance($script:appRoot) }
+catch {
+    [System.Windows.Forms.MessageBox]::Show('Another app instance or update is already running. Close it before opening this copy.','Let Me In Forever') | Out-Null
+    return
+}
 Add-Type -Path (Join-Path $PSScriptRoot 'WowDetection.cs') -ReferencedAssemblies System.Drawing,System.Core
+[WowDiagnostics]::AppVersion = $script:appVersion
 [WowDetector]::SetProcessDPIAware() | Out-Null
 $script:detector = New-Object WowDetector (Join-Path $PSScriptRoot 'assets')
 Add-Type @'
@@ -26,8 +36,8 @@ public static class EnterHotkey {
 '@
 
 $form = New-Object System.Windows.Forms.Form
-$form.Text = 'Let Me In Forever v19'
-$form.ClientSize = New-Object System.Drawing.Size(420, 610)
+$form.Text = 'Let Me In Forever v' + $script:appVersion
+$form.ClientSize = New-Object System.Drawing.Size(420, 695)
 $form.FormBorderStyle = 'FixedDialog'
 $form.MaximizeBox = $false
 $form.StartPosition = 'CenterScreen'
@@ -153,6 +163,79 @@ $diagnosticStatus.Text = 'Debug ZIPs include client screenshots. Review before s
 $diagnosticStatus.SetBounds(20, 550, 385, 50)
 $form.Controls.Add($diagnosticStatus)
 
+$updateStatus = New-Object System.Windows.Forms.Label
+$updateStatus.Text = 'Checking for updates after startup...'
+$updateStatus.SetBounds(20, 605, 385, 32)
+$form.Controls.Add($updateStatus)
+$updateButton = New-Object System.Windows.Forms.Button
+$updateButton.Text = 'Check for updates'
+$updateButton.SetBounds(20, 642, 385, 35)
+$form.Controls.Add($updateButton)
+$script:updateTask = $null
+$script:prepareUpdateTask = $null
+$script:availableUpdate = $null
+$script:updating = $false
+$updateTimer = New-Object System.Windows.Forms.Timer
+$updateTimer.Interval = 200
+
+function Start-UpdateCheck {
+    if ($null -ne $script:updateTask -or $script:updating) { return }
+    $script:availableUpdate = $null
+    $updateButton.Enabled = $false
+    $updateStatus.Text = 'Checking GitHub for a newer version...'
+    $script:updateTask = [LmifUpdates]::CheckAsync($script:appVersion,$script:updatePublicKey)
+    $updateTimer.Start()
+}
+$updateButton.Add_Click({
+    if ($null -eq $script:availableUpdate) { Start-UpdateCheck; return }
+    Stop-Pressing
+    $script:updating = $true
+    $start.Enabled = $false
+    $updateButton.Enabled = $false
+    $updateStatus.Text = 'Downloading and verifying the update...'
+    $script:prepareUpdateTask = [LmifUpdates]::PrepareAsync($script:availableUpdate,$script:appVersion,$script:updatePublicKey,$script:appRoot)
+    $updateTimer.Start()
+})
+$updateTimer.Add_Tick({
+    if ($null -ne $script:updateTask -and $script:updateTask.IsCompleted) {
+        try {
+            $script:availableUpdate = $script:updateTask.GetAwaiter().GetResult()
+            if ($null -eq $script:availableUpdate) {
+                $updateStatus.Text = 'You have the latest version.'
+                $updateButton.Text = 'Check for updates'
+            } else {
+                $version = $script:availableUpdate.Manifest.Version
+                $updateStatus.Text = "Version $version is available."
+                $updateButton.Text = "Update to $version and restart"
+            }
+        } catch {
+            $script:availableUpdate = $null
+            $updateStatus.Text = 'Could not check or verify updates. Try again later.'
+            $updateButton.Text = 'Check for updates'
+        } finally {
+            $script:updateTask = $null
+            $updateButton.Enabled = $true
+            $updateTimer.Stop()
+        }
+    }
+    if ($null -ne $script:prepareUpdateTask -and $script:prepareUpdateTask.IsCompleted) {
+        try {
+            $stage = $script:prepareUpdateTask.GetAwaiter().GetResult()
+            $worker = Join-Path $stage 'UpdateWorker.ps1'
+            $parentStart = (Get-Process -Id $PID).StartTime.ToUniversalTime().Ticks
+            $arguments = '-NoProfile -ExecutionPolicy Bypass -STA -File ' + [LmifUpdates]::QuoteArgument($worker) + ' -AppRoot ' + [LmifUpdates]::QuoteArgument($script:appRoot) + ' -Stage ' + [LmifUpdates]::QuoteArgument($stage) + ' -ParentId ' + $PID + ' -ParentStartTicks ' + $parentStart + ' -CurrentVersion ' + [LmifUpdates]::QuoteArgument($script:appVersion)
+            Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList $arguments -WindowStyle Hidden -ErrorAction Stop | Out-Null
+            $form.Close()
+        } catch {
+            $script:updating = $false
+            $start.Enabled = $true
+            $updateButton.Enabled = $true
+            $updateStatus.Text = 'Update failed. App files were not changed. Try again.'
+        } finally { $script:prepareUpdateTask = $null; $updateTimer.Stop() }
+    }
+})
+$form.Add_Shown({ Start-UpdateCheck })
+
 $script:running = $false
 $script:pressCount = 0
 $script:retryCount = 0
@@ -262,6 +345,7 @@ function Stop-Pressing {
 }
 
 $start.Add_Click({
+    if ($script:updating) { return }
     # Commit any value currently being typed before validating the range.
     $form.ValidateChildren() | Out-Null
     if ($minWait.Value -gt $maxWait.Value) {
@@ -446,7 +530,9 @@ $form.Add_FormClosing({
     Stop-Pressing
     Write-RunLog 'Close' 'App closed.'
 })
-$form.Add_FormClosed({ $timer.Stop(); $timer.Dispose(); $script:watch.Stop() })
+$form.Add_FormClosed({ $timer.Stop(); $timer.Dispose(); $updateTimer.Stop(); $updateTimer.Dispose(); $script:watch.Stop() })
 $timer.Start()
 [System.Windows.Forms.Application]::Run($form)
 $form.Dispose()
+$script:instanceLock.ReleaseMutex()
+$script:instanceLock.Dispose()

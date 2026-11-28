@@ -1,7 +1,10 @@
-param([string]$Version = 'v19')
+param([string]$Version = 'v20')
 $ErrorActionPreference = 'Stop'
-if ($Version -notmatch '^v?\d+(\.\d+){0,3}([-.][A-Za-z0-9.-]+)?$') { throw 'Use a version tag such as v19 or v19.0.1.' }
+if ($Version -notmatch '^v\d+(\.\d+){0,3}$') { throw 'Use a stable version tag such as v20 or v20.0.1.' }
 $root = Split-Path -Parent $PSScriptRoot
+Add-Type -Path (Join-Path $root 'src/UpdateClient.cs') -ReferencedAssemblies System.Core,System.Web.Extensions,System.IO.Compression,System.IO.Compression.FileSystem
+$appVersion = [IO.File]::ReadAllText((Join-Path $root 'src/version.txt')).Trim()
+if ([LmifUpdates]::ParseVersion($Version) -ne [LmifUpdates]::ParseVersion($appVersion)) { throw 'Release tag must match src/version.txt.' }
 $name = 'LetMeInForever-' + $Version
 $stage = Join-Path $root ('release-stage/' + $name)
 if (Test-Path -LiteralPath $stage) { throw 'Release staging folder exists. Choose a new version or remove the old staging folder.' }
@@ -12,7 +15,7 @@ foreach ($file in @('Start Let Me In Forever.cmd','README.md','LICENSE')) {
 }
 $sourceStage = Join-Path $stage 'src'
 $null = New-Item -ItemType Directory -Path $sourceStage
-foreach ($file in @('LetMeInForever.ps1','WowDetection.cs')) {
+foreach ($file in @('LetMeInForever.ps1','WowDetection.cs','UpdateClient.cs','UpdateWorker.ps1','update-public-key.xml','version.txt')) {
     Copy-Item -LiteralPath (Join-Path $root ('src/' + $file)) -Destination $sourceStage
 }
 Copy-Item -LiteralPath (Join-Path $root 'src/assets') -Destination $sourceStage -Recurse

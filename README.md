@@ -20,7 +20,7 @@ Trying to open Horde character creation when faction balance restrictions keep i
 
 The project is open source so you can inspect what it does, including screen capture, input delivery, local settings and diagnostics. Source availability does not guarantee correctness or safety.
 
-Other paid applications are available. We do not recommend opaque paid tools that do not expose what they do. This project is provided **free of charge**: we do not charge for downloads, accept payments or collect money for this app. It has no telemetry, automatic diagnostic uploads, subscription or payment flow. The MIT license permits third parties to redistribute or sell copies; our free-of-charge policy describes this project's own distribution.
+Other paid applications are available. We do not recommend opaque paid tools that do not expose what they do. This project is provided **free of charge**: we do not charge for downloads, accept payments or collect money for this app. It has no telemetry, automatic diagnostic uploads, subscription or payment flow. It checks GitHub for updates after startup; see the update section below for network details. The MIT license permits third parties to redistribute or sell copies; our free-of-charge policy describes this project's own distribution.
 
 ## Screenshots
 
@@ -50,6 +50,18 @@ The app navigates recognized ruleset, race and appearance screens, fills names, 
 
 Clicks, text and Enter use window messages. Some clients ignore them; a successful Windows call does not prove that the game accepted the input. Recognition requires compatible UI artwork and layout. There is no universal client support.
 
+## Automatic updates
+
+Version 20 and newer check the latest published GitHub release after you accept the startup warning. If a newer, verified release is available, the app offers **Update to <version> and restart**. You can also click **Check for updates** to retry a check. Failed checks do not stop normal app use; you can still download the latest ZIP manually.
+
+Clicking Update stops game automation, downloads and verifies the package in the background, closes the app, installs the new files, and reopens it. Saved `settings.json` and `diagnostics/` are preserved. The restarted app asks you to accept the ban-risk warning again and stays stopped; it does not resume game input automatically. Only one app instance per installation may run at a time, including during installation.
+
+**Update verification is separate from Windows code signing.** Releases include `update.json` and `update.sig`. The app verifies the exact manifest bytes with a pinned RSA-3072 public key and SHA-256, then checks the ZIP's signed size and hash. Versions must increase. The helper comes from the installed app, rechecks the signature and ZIP after the parent exits, rejects unexpected or unsafe archive paths, and installs only the managed app files. It never accepts a verification failure or falls back to an unsigned update. This does not remove Windows security warnings.
+
+If file replacement fails, the updater attempts to restore the previous files. Staging files and backups remain under local `.updates/` for recovery; they are excluded from Git, release ZIPs and diagnostic exports. A power failure, disk failure or failed rollback may require extracting a fresh release ZIP manually. Keep your root-level settings and diagnostics when recovering. This mechanism trusts the initial manually downloaded app and its pinned key; it cannot protect a compromised local machine, release-signing key or signing workflow, or guarantee that a signed release is bug-free.
+
+Update checks contact GitHub's public release API and download hosts. GitHub receives normal connection data such as your IP address and the generic app User-Agent. No character names, settings, screenshots, diagnostics or installation identifier are included in those requests. Downloads and installation happen only after you click Update. Older versions (v19 and earlier) need one manual upgrade to v20 or newer to gain this feature.
+
 ## Privacy and diagnostics
 
 Configured character names remain in **local `settings.json`** so they can be restored next time. Never upload that file. Delete it to reset saved settings.
@@ -72,11 +84,11 @@ Describe the problem and attach a debug ZIP: click **Stop**, then **Export ZIP**
 
 ```text
 Start Let Me In Forever.cmd   Launch the app from here
-src/                         Application scripts and detector
+src/                         App, detector, updater, public key and version
   assets/                    Game UI reference images
-tests/                      Offline regression checks
+tests/                       Offline regression checks
 scripts/                     Release build script
-docs/screenshots/           README screenshots
+docs/screenshots/            README screenshots
 .github/                     Release workflow and issue template
 README.md
 LICENSE
@@ -92,6 +104,7 @@ Run offline checks from Windows PowerShell without starting game automation:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-StartupConsent.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Configuration.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-ObservationTiming.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Updates.ps1
 ```
 
 Other `tests/Test-*.ps1` scripts accept local screenshot/report fixtures for detector regressions. Keep private fixtures outside Git. Configuration checks verify profile selection, persistence, report deduplication, export and privacy rules.
@@ -99,12 +112,18 @@ Other `tests/Test-*.ps1` scripts accept local screenshot/report fixtures for det
 Build a release ZIP locally:
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version v19
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\Build-Release.ps1 -Version v20
 ```
 
 The build uses an explicit allowlist, excluding local settings, diagnostics, private fixtures and historical ZIPs. Output goes into `dist`. For a rebuild, remove the corresponding `release-stage/LetMeInForever-<version>` directory first.
 
-On GitHub, publish a Release using a version tag such as `v19` or `v19.0.1`. The **Package release** GitHub Actions workflow checks the app, builds the ZIP from that tag and uploads it to the same Release. Enable Actions and permit the workflow's `contents: write` permission. The workflow runs after publication, so the asset appears once the job finishes.
+On GitHub, publish a Release using a version tag such as `v20` or `v20.0.1`. First update `src/version.txt` to match the stable version tag. The **Package release** GitHub Actions workflow checks the app, builds the ZIP from that tag, signs its update manifest and uploads the ZIP, `update.json` and `update.sig` to the same Release. Enable Actions and permit the workflow's `contents: write` permission. The workflow runs after publication, so the asset appears once the job finishes.
+
+### Release signing key
+
+The app's pinned public key is `src/update-public-key.xml`. The private key is stored as the GitHub Actions secret `UPDATE_SIGNING_KEY_XML`; it is never committed, included in app ZIPs or distributed to users. The signing step verifies that the secret matches the pinned public key and fails if it is missing or incorrect. Local ZIP builds do not need the private key and are not automatically trusted update packages.
+
+Keep the existing key across releases. Do not regenerate it for each version. Restrict access to the repository, release workflow and Actions secrets. Losing the private key without a compatible key-rotation release requires users to manually download a new trusted app. The test suite generates disposable test keys in memory; it does not use the production signing secret.
 
 ## License and third-party material
 

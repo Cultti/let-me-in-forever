@@ -9,4 +9,6 @@
 /tests/fixtures/local/
 /dist/
 /release-stage/
+/.updates/
+*.private.xml
 *.tmp
