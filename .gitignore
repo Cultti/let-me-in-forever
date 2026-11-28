@@ -1,0 +1,11 @@
+# Local names, game captures, incident reports and historical release bundles
+/settings.json
+/diagnostics/
+*.zip
+/.windowed-*
+/.test-*
+/.configuration-check-*
+/.screenshot-*
+/dist/
+/release-stage/
+*.tmp

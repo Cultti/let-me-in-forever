@@ -1,0 +1,35 @@
+name: Package release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+      - name: Check configuration and diagnostic privacy
+        shell: powershell
+        run: ./Test-Configuration.ps1
+      - name: Check observation timing
+        shell: powershell
+        run: ./Test-ObservationTiming.ps1
+      - name: Build portable ZIP
+        shell: powershell
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: ./scripts/Build-Release.ps1 -Version $env:RELEASE_TAG
+      - name: Attach ZIP to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $zip = Get-ChildItem -LiteralPath dist -Filter '*.zip' | Select-Object -First 1
+          gh release upload $env:RELEASE_TAG $zip.FullName --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
