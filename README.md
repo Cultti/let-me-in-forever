@@ -1,5 +1,9 @@
 # Let Me In Forever
 
+## [Download latest release](https://github.com/Cultti/let-me-in-forever/releases/latest)
+
+Download **LetMeInForever-&lt;version&gt;.zip** under **Assets**, extract it, then double-click **Start Let Me In Forever.cmd**. This link always opens the latest published release.
+
 A free, open source Windows app that automates World of Warcraft character creation attempts, including retries when a faction is temporarily unavailable because of population imbalance. It recognizes visible game UI, selects the configured ruleset and faction, enters the configured names, and retries creation. It can recover from recognized disconnect screens and stops for review when the roster or in-game UI appears after creation. It cannot confirm that a specific character was successfully created on the server.
 
 ## Open Horde character creation
@@ -28,7 +32,7 @@ The app UI below uses fictional example names; no game or account data is shown.
 
 ## Download and requirements
 
-Open this repository's **Releases** page and download the attached `LetMeInForever-<version>.zip` under **Assets**. Extract the entire ZIP before starting the app. The attached app ZIP includes the README, license and screenshots.
+Open the [latest release](https://github.com/Cultti/let-me-in-forever/releases/latest) and download the attached `LetMeInForever-<version>.zip` under **Assets**. Extract the entire ZIP before starting the app. The attached app ZIP includes the README, license and screenshots.
 
 Requires Windows with Windows PowerShell 5.1, .NET Framework, and an interactive desktop. No installer or additional PowerShell modules are needed. Keep the root launcher and the entire `src` folder together; `src` contains the app scripts and `src/assets` contains the detection images. Run from a folder you can write to. Administrator privileges are not required.
 
